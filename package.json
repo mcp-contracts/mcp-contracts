@@ -15,8 +15,8 @@
     "clean": "pnpm -r clean"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.6",
+    "@biomejs/biome": "^2.6.9",
     "typescript": "^5.9.3",
-    "vite": "^8.3.6"
+    "vite": "^8.4.0"
   }
 }
