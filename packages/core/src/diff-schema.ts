@@ -156,11 +156,15 @@ function normalizeType(type: unknown): string[] {
 /**
  * Checks if type `b` is a strict widening of type `a` (all of `a`'s types are in `b`, but `b` has more).
  *
+ * An empty array means no `type` keyword, which accepts every type.
+ *
  * @param a - The original type array.
  * @param b - The new type array.
- * @returns True if `b` is a strict superset of `a`.
+ * @returns True if `b` accepts strictly more than `a`.
  */
 function isTypeWidened(a: string[], b: string[]): boolean {
+  if (a.length === 0) return false;
+  if (b.length === 0) return true;
   if (b.length <= a.length) return false;
   return a.every((t) => b.includes(t));
 }
@@ -168,13 +172,14 @@ function isTypeWidened(a: string[], b: string[]): boolean {
 /**
  * Checks if type `b` is a strict narrowing of type `a` (all of `b`'s types are in `a`, but `a` has more).
  *
+ * An empty array means no `type` keyword, which accepts every type.
+ *
  * @param a - The original type array.
  * @param b - The new type array.
- * @returns True if `b` is a strict subset of `a`.
+ * @returns True if `b` accepts strictly less than `a`.
  */
 function isTypeNarrowed(a: string[], b: string[]): boolean {
-  if (a.length <= b.length) return false;
-  return b.every((t) => a.includes(t));
+  return isTypeWidened(b, a);
 }
 
 /**
@@ -250,7 +255,7 @@ function diffPropertyType(
         name: toolName,
         severity: "safe",
         type: "modified",
-        message: `Parameter "${prop}" type widened from ${beforeType.join(" | ")} to ${afterType.join(" | ")}`,
+        message: `Parameter "${prop}" type widened from ${beforeType.join(" | ")} to ${afterType.join(" | ") || "any"}`,
         path: propPath,
         before: beforeProp.type,
         after: afterProp.type,
@@ -266,7 +271,7 @@ function diffPropertyType(
         name: toolName,
         severity: "breaking",
         type: "modified",
-        message: `Parameter "${prop}" type narrowed from ${beforeType.join(" | ")} to ${afterType.join(" | ")}`,
+        message: `Parameter "${prop}" type narrowed from ${beforeType.join(" | ") || "any"} to ${afterType.join(" | ")}`,
         path: propPath,
         before: beforeProp.type,
         after: afterProp.type,

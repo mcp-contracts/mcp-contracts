@@ -153,6 +153,7 @@ The classification is exhaustive by construction: if an entity present in both s
 | Parameter type changed | `breaking` | Existing calls with the old type will fail validation. |
 | Parameter type widened (e.g., `string` → `string | number`) | `safe` | Old values are still valid. |
 | Parameter type narrowed (e.g., `string | number` → `string`) | `breaking` | Some old values are now invalid. |
+| Parameter `type` added where there was none | `breaking` | A parameter without `type` accepts every type, so adding one is a narrowing. Removing `type` is the matching `safe` widening. |
 | Enum values removed | `breaking` | Agents using removed values will fail. |
 | Enum values added | `safe` | Old values still valid. |
 | Parameter description added, changed or removed | `warning` | Same tool poisoning concern as tool description. |
