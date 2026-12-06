@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.1] - 2026-12-06
+
+A security release. It fixes six advisories found in a whole-repository audit. Upgrading is recommended for everyone who gates CI on `mcpdiff check` or runs `mcpdiff test`.
+
+### Upgrading
+
+Three behaviours change. None needs a different command line, but each can change a result you were used to:
+
+- **`check` and `diff` may now exit 1 where they exited 0.** A `type` added to a parameter that had none, and breaking changes inside array `items` (for example a field of an array element becoming required), are now `breaking`. If a server of yours tightened an input on purpose, re-capture the baseline with `mcpdiff update`.
+- **Reports can contain more warnings, and some have a new id.** A JSON Schema keyword the engine has no rule for is reported per keyword as `tool.<name>.<path>.<keyword>.unclassified`, also when the same tool has other changes. A parameter `description` or `default` that is added or removed is a warning. With `--fail-on warning` this can turn a passing check into a failing one. Scripts that match on `tool.<name>.unclassified` should match the new id too.
+- **`mcpdiff test` skips boundary tests for tools that are not read-only.** Only tools the contract marks `readOnlyHint: true` are called; the others are reported as skipped. Pass `--include-unsafe-tools` (library: `includeUnsafeTools: true`) to call every tool, and only against a disposable server.
+
+### Security
+
+- **A classified change no longer hides an unclassified one** ([GHSA-5x78-mc7g-788v](https://github.com/mcp-contracts/mcp-contracts/security/advisories/GHSA-5x78-mc7g-788v), high). The "unclassified" warning only fired when a tool had no other change, so a new parameter description could ship behind a newly added optional parameter and be reported as `safe`. The check now runs per keyword in input and output schemas, and per argument for prompts. Boolean property schemas and a second change on an output field whose type changed are reported too (#176).
+- **Changes inside array `items` are compared with every rule** ([GHSA-f77g-q6px-45mr](https://github.com/mcp-contracts/mcp-contracts/security/advisories/GHSA-f77g-q6px-45mr), medium). Only the item `type` and `enum` were compared, so a new required field inside an array of objects was never `breaking` (#177).
+- **Adding a `type` to an untyped parameter is `breaking`** ([GHSA-8p6g-pxcq-q7q7](https://github.com/mcp-contracts/mcp-contracts/security/advisories/GHSA-8p6g-pxcq-q7q7), medium). A parameter without `type` accepts every type, but adding one was reported as a safe widening and removing one as breaking (#178).
+- **Boundary tests no longer call tools that may have side effects** ([GHSA-68r4-52m7-46fw](https://github.com/mcp-contracts/mcp-contracts/security/advisories/GHSA-68r4-52m7-46fw), medium). Every boundary case is a real tool call, often with valid input, so a destructive tool on a live server was executed (#181).
+- **Server error text is sanitized in watch mode and multi-server capture** ([GHSA-p34h-87xc-qr9x](https://github.com/mcp-contracts/mcp-contracts/security/advisories/GHSA-p34h-87xc-qr9x), low). Both paths printed the raw message, so a server could send terminal control sequences (#179).
+- **Markdown reports break up mentions and bare links** ([GHSA-hhvw-853c-m9fv](https://github.com/mcp-contracts/mcp-contracts/security/advisories/GHSA-hhvw-853c-m9fv), low). Server text in a PR comment could notify users with `@name` and plant clickable links. `@`, `://` and `www.` are now split with a zero-width space and `&` is written as `&amp;` (#180).
+
+### Internal
+
+- **Dependencies refreshed.** Dev dependencies and CI actions are updated to their current patch releases, and published packages now include the `LICENSE` file.
+
 ## [0.10.0] - 2026-10-27
 
 ### Upgrading
