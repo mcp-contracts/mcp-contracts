@@ -1,6 +1,6 @@
 {
   "name": "@mcp-contracts/test",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "description": "Contract conformance testing for MCP servers",
   "type": "module",
   "exports": {
@@ -38,7 +38,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "tsdown": "^0.23.7",
+    "tsdown": "^0.23.8",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
   },
