@@ -7,6 +7,7 @@
  */
 
 import type { ServerSnapshotEntry } from "@mcp-contracts/core";
+import { sanitizeText } from "@mcp-contracts/core";
 import type { ConfigServer } from "../mcp-config.js";
 import { captureSnapshot } from "./capture.js";
 
@@ -64,7 +65,8 @@ export async function captureAllServers(
         result.reason instanceof Error ? result.reason.message : String(result.reason);
       failures.push({ serverName: server.name, error: message });
       if (!quiet) {
-        process.stderr.write(`✗ ${server.name}: ${message}\n`);
+        // The message can come from the server, so it must not reach the terminal raw.
+        process.stderr.write(`✗ ${server.name}: ${sanitizeText(message)}\n`);
       }
     }
   });

@@ -109,6 +109,19 @@ describe("formatWatchError", () => {
     expect(output).toContain("ERROR");
     expect(output).toContain("Connection refused");
   });
+
+  it("strips terminal control sequences from the error text", () => {
+    const event: WatchDiffEvent = {
+      cycle: 1,
+      timestamp: "2026-01-01T12:05:00.000Z",
+      triggerPaths: [],
+      durationMs: 10,
+      error: "boom\x1b[2J\x1b]0;owned\x07",
+    };
+    const output = formatWatchError(event);
+    expect(output).toContain("ERROR: boom\n");
+    expect(output).not.toContain("\x1b");
+  });
 });
 
 describe("clearScreen", () => {

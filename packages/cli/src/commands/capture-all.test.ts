@@ -8,6 +8,9 @@ vi.mock("./capture.js", () => ({
     if (transport.command === "fail") {
       throw new Error("connection refused");
     }
+    if (transport.command === "fail-escape") {
+      throw new Error("boom\x1b[2J\x1b]0;owned\x07");
+    }
     const snapshot = {
       snapshotVersion: "1.0.0",
       capturedAt: "2026-01-01T00:00:00.000Z",
@@ -70,6 +73,12 @@ describe("captureAllServers", () => {
     expect(stderrData).toContain("Connecting to 2 servers...");
     expect(stderrData).toContain("✓ good: captured (1 tools)");
     expect(stderrData).toContain("✗ bad: connection refused");
+  });
+
+  it("strips terminal control sequences from a failure message", async () => {
+    await captureAllServers([server("bad", "fail-escape")], false);
+    expect(stderrData).toContain("✗ bad: boom\n");
+    expect(stderrData).not.toContain("\x1b");
   });
 
   it("suppresses progress output when quiet", async () => {
