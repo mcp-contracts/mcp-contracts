@@ -104,7 +104,10 @@ mcpdiff test contract.mcpc.json --url http://localhost:3000/mcp --allow-extra-to
 mcpdiff test --no-boundary --skip-tools delete_contact --timeout 60000
 mcpdiff test --no-conformance        # boundary tests only
 mcpdiff test --ignore-descriptions   # tolerate description drift
+mcpdiff test --include-unsafe-tools  # boundary-test tools that are not read-only too
 ```
+
+Boundary tests really call the server's tools, and many generated inputs are valid. By default only tools the contract marks `readOnlyHint: true` are called; the rest are reported as skipped. `--include-unsafe-tools` calls every tool: use it only against a disposable server, never production.
 
 ### `mcpdiff snapshot`
 

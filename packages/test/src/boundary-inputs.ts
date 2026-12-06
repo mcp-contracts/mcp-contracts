@@ -265,6 +265,19 @@ export async function runBoundaryTests(
       continue;
     }
 
+    // Every case is a real call, and many carry valid input. A tool that may
+    // write, send or delete is only called when the caller asked for it.
+    if (!options.includeUnsafeTools && tool.annotations?.["readOnlyHint"] !== true) {
+      results.push({
+        id: `boundary.${toolName}.skipped`,
+        category: "boundary",
+        toolName,
+        status: "skip",
+        description: `Boundary tests for "${toolName}" skipped: the contract does not mark it readOnlyHint, so calling it may have side effects`,
+      });
+      continue;
+    }
+
     const testCases = generateBoundaryInputs(toolName, tool.inputSchema, options);
 
     for (const testCase of testCases) {

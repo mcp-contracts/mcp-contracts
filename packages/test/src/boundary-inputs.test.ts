@@ -202,3 +202,72 @@ describe("runBoundaryTests", () => {
     expect(results[0]?.status).toBe("skip");
   });
 });
+
+describe("runBoundaryTests — tools with side effects", () => {
+  function setup(annotations?: Record<string, unknown>) {
+    const callTool = vi.fn(async () => ({ content: [] }));
+    const contract = {
+      snapshotVersion: "1.0.0" as const,
+      capturedAt: "2026-01-01T00:00:00Z",
+      contentHash: "sha256:test",
+      server: { name: "t", version: "1.0", protocolVersion: "2025-11-25", capabilities: {} },
+      capture: { transport: "stdio", tool: "test" },
+      tools: {
+        delete_contact: {
+          description: "Deletes a contact",
+          inputSchema: { type: "object", properties: { id: { type: "string" } }, required: ["id"] },
+          ...(annotations && { annotations }),
+        },
+      },
+      resources: {},
+      prompts: {},
+    };
+    const connection = {
+      client: { callTool } as unknown as TestConnection["client"],
+      transport: { close: vi.fn() } as unknown as TestConnection["transport"],
+      serverName: "test",
+      serverVersion: "1.0",
+      protocolVersion: "2025-11-25",
+    };
+    return { callTool, contract, connection };
+  }
+
+  it("does not call a tool that is not marked readOnlyHint", async () => {
+    const { runBoundaryTests } = await import("./boundary-inputs.js");
+    const { callTool, contract, connection } = setup({ destructiveHint: true });
+
+    const results = await runBoundaryTests(connection, contract);
+
+    expect(callTool).not.toHaveBeenCalled();
+    expect(results.map((r) => r.status)).toEqual(["skip"]);
+    expect(results[0]?.description).toContain("readOnlyHint");
+  });
+
+  it("does not call a tool without annotations", async () => {
+    const { runBoundaryTests } = await import("./boundary-inputs.js");
+    const { callTool, contract, connection } = setup();
+
+    await runBoundaryTests(connection, contract);
+
+    expect(callTool).not.toHaveBeenCalled();
+  });
+
+  it("calls a tool marked readOnlyHint", async () => {
+    const { runBoundaryTests } = await import("./boundary-inputs.js");
+    const { callTool, contract, connection } = setup({ readOnlyHint: true });
+
+    const results = await runBoundaryTests(connection, contract);
+
+    expect(callTool).toHaveBeenCalled();
+    expect(results.every((r) => r.status === "pass")).toBe(true);
+  });
+
+  it("calls every tool when includeUnsafeTools is set", async () => {
+    const { runBoundaryTests } = await import("./boundary-inputs.js");
+    const { callTool, contract, connection } = setup();
+
+    await runBoundaryTests(connection, contract, { includeUnsafeTools: true });
+
+    expect(callTool).toHaveBeenCalled();
+  });
+});

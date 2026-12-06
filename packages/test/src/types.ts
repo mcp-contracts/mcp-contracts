@@ -146,6 +146,12 @@ export interface BoundaryOptions {
   customInputs?: Record<string, Array<Record<string, unknown>>>;
   /** Timeout per tool call in ms. Default: 10000. */
   callTimeoutMs?: number;
+  /**
+   * Also call tools the contract does not mark `readOnlyHint: true`.
+   * Boundary tests really execute each tool, many times and often with
+   * valid input, so only enable this against a disposable server. Default: false.
+   */
+  includeUnsafeTools?: boolean;
 }
 
 /** Category of a boundary edge case. */
