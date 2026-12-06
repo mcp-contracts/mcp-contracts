@@ -1,4 +1,5 @@
 import type { DiffReport, WatchDiffEvent } from "@mcp-contracts/core";
+import { sanitizeText } from "@mcp-contracts/core";
 
 /** ANSI escape to clear screen and move cursor to top-left. */
 const CLEAR_SCREEN = "\x1b[2J\x1b[H";
@@ -76,7 +77,8 @@ export function formatWatchCycle(
  */
 export function formatWatchError(event: WatchDiffEvent): string {
   const time = new Date(event.timestamp).toLocaleTimeString();
-  return `[${time}] Cycle ${event.cycle} ERROR: ${event.error}\n`;
+  // The message can come from the server, so it must not reach the terminal raw.
+  return `[${time}] Cycle ${event.cycle} ERROR: ${sanitizeText(event.error ?? "")}\n`;
 }
 
 /**
