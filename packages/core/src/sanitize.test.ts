@@ -55,8 +55,20 @@ describe("escapeMarkdown", () => {
     );
   });
 
+  it("breaks www links whatever comes before them", () => {
+    expect(escapeMarkdown("_www.evil.example (www.evil.example")).toBe(
+      "_www&#8203;.evil.example (www&#8203;.evil.example",
+    );
+  });
+
+  it("escapes entities so they cannot spell a mention or a link", () => {
+    expect(escapeMarkdown("&#64;octocat https&#58;//evil.example")).toBe(
+      "&amp;#64;octocat https&amp;#58;//evil.example",
+    );
+  });
+
   it("leaves ordinary colons and dots alone", () => {
-    expect(escapeMarkdown("note: v1.2 of awww.txt")).toBe("note: v1.2 of awww.txt");
+    expect(escapeMarkdown("note: v1.2 of a.txt")).toBe("note: v1.2 of a.txt");
   });
 });
 

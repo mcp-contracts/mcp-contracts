@@ -24,7 +24,8 @@ const MARKDOWN_SPECIAL = /[\\`[\]<>|!]/g;
 // GitHub turns "@name" into a notification and bare URLs into links even in
 // escaped prose. A zero-width space, written as an entity so it shows in the
 // raw markdown, breaks the token without changing how the text reads.
-const AUTOLINK_TRIGGER = /@|:(?=\/\/)|(?<=\bwww)\./gi;
+// No word boundary before "www": GitHub also links it after "_", "*" or "(".
+const AUTOLINK_TRIGGER = /@|:(?=\/\/)|(?<=www)\./gi;
 const ZERO_WIDTH_SPACE = "&#8203;";
 
 /**
@@ -60,12 +61,16 @@ export function sanitizeText(input: string): string {
  * @returns Escaped text that renders literally.
  */
 export function escapeMarkdown(input: string): string {
-  return sanitizeText(input)
-    .replace(/[\n\t]+/g, " ")
-    .replace(MARKDOWN_SPECIAL, "\\$&")
-    .replace(AUTOLINK_TRIGGER, (m) =>
-      m === "." ? `${ZERO_WIDTH_SPACE}.` : `${m}${ZERO_WIDTH_SPACE}`,
-    );
+  return (
+    sanitizeText(input)
+      .replace(/[\n\t]+/g, " ")
+      // First, so a server cannot spell "@" or ":" as an entity and skip the rules below.
+      .replace(/&/g, "&amp;")
+      .replace(MARKDOWN_SPECIAL, "\\$&")
+      .replace(AUTOLINK_TRIGGER, (m) =>
+        m === "." ? `${ZERO_WIDTH_SPACE}.` : `${m}${ZERO_WIDTH_SPACE}`,
+      )
+  );
 }
 
 /**
