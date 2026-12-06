@@ -122,7 +122,7 @@ This ensures that two snapshots with identical tool/resource/prompt definitions 
 
 When comparing two snapshots (referred to as `before` and `after`), changes are classified into three severity levels.
 
-The classification is exhaustive by construction: if an entity present in both snapshots differs in any way that no rule below names, the engine emits a `warning` change with the id `<category>.<name>.unclassified`. A differing content hash therefore always produces at least one reported change.
+The classification is exhaustive by construction: if an entity present in both snapshots differs in any way that no rule below names, the engine emits a `warning` change. Inside a tool's input or output schema the warning is per keyword, with the id `tool.<name>.<path>.<keyword>.unclassified`, so a classified change never hides an unclassified one on the same tool. For everything else the id is `<category>.<name>.unclassified`. A differing content hash therefore always produces at least one reported change.
 
 ### 2.1 Severity Levels
 
@@ -140,7 +140,7 @@ The classification is exhaustive by construction: if an entity present in both s
 | Tool added | `safe` | New capability, no existing behavior affected. |
 | Tool description changed | `warning` | Description changes are the primary vector for tool poisoning attacks. Models use descriptions to decide when and how to call tools. A changed description could embed hidden instructions. |
 | Tool annotations changed | `warning` | Annotations such as `readOnlyHint` and `destructiveHint` steer how clients treat a tool; a flip must be reviewed. |
-| Tool changed in an unclassified way | `warning` | Any difference in the tool contract that no rule above names (for example a JSON Schema keyword the engine does not model). Emitted as `tool.<name>.unclassified` so a changed content hash is never reported as "no changes". |
+| Tool changed in an unclassified way | `warning` | Any difference in the tool contract that no rule names. A JSON Schema keyword the engine does not model is emitted per keyword as `tool.<name>.<path>.<keyword>.unclassified`, next to any classified changes on the same tool; a difference outside the schemas is emitted as `tool.<name>.unclassified`. A changed content hash is never reported as "no changes". |
 
 ### 2.3 Input Schema Changes
 
@@ -155,8 +155,8 @@ The classification is exhaustive by construction: if an entity present in both s
 | Parameter type narrowed (e.g., `string | number` → `string`) | `breaking` | Some old values are now invalid. |
 | Enum values removed | `breaking` | Agents using removed values will fail. |
 | Enum values added | `safe` | Old values still valid. |
-| Parameter description changed | `warning` | Same tool poisoning concern as tool description. |
-| Parameter `default` changed | `warning` | May change behavior for calls that omit the parameter. |
+| Parameter description added, changed or removed | `warning` | Same tool poisoning concern as tool description. |
+| Parameter `default` added, changed or removed | `warning` | May change behavior for calls that omit the parameter. |
 | Parameter `format` added or changed | `breaking` | Previously valid inputs fail validation. |
 | Parameter `format` removed | `safe` | More permissive. |
 | Parameter `pattern` or `const` added or changed | `breaking` | Previously valid inputs fail validation. |

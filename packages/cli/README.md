@@ -133,7 +133,7 @@ mcpdiff diff before.mcpc.json after.mcpc.json --webhook https://example.com/hook
 mcpdiff diff --config ./mcp.json --baseline contracts/
 ```
 
-A change the engine has no rule for (for example a JSON Schema keyword it does not model) is reported as a warning named `<category>.<name>.unclassified`, so a changed contract is never reported as unchanged. Tool `annotations` changes are warnings too.
+A change the engine has no rule for (for example a JSON Schema keyword it does not model) is reported as a warning: `tool.<name>.<path>.<keyword>.unclassified` for a keyword inside a tool's schema, `<category>.<name>.unclassified` otherwise. It is reported even when the same tool has other, classified changes, so a changed contract is never reported as unchanged. Tool `annotations` changes are warnings too.
 
 ### `mcpdiff check-conflicts`
 

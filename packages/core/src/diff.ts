@@ -1,7 +1,6 @@
-import { diffOutputSchema, diffSchemas } from "./diff-schema.js";
+import { canonical, diffOutputSchema, diffSchemas } from "./diff-schema.js";
 import type { DiffOptions, DiffReport, DiffSummary, SchemaChange, Severity } from "./diff-types.js";
 import { SEVERITY_ORDER } from "./diff-types.js";
-import { sortKeys } from "./hash.js";
 import type { MCPContractSnapshot, ResourceContract } from "./types.js";
 
 /**
@@ -68,13 +67,18 @@ function filterBySeverity(changes: SchemaChange[], minSeverity: Severity): Schem
 }
 
 /**
- * Canonical JSON for structural comparison, independent of key order.
+ * Checks whether two entities differ in a field outside the ones the rules compare.
  *
- * @param value - Any JSON-compatible value.
- * @returns Stable string form.
+ * @param before - The old entity.
+ * @param after - The new entity.
+ * @param known - The fields the rules compare.
+ * @returns True if any other field differs.
  */
-function canonical(value: unknown): string {
-  return JSON.stringify(sortKeys(value));
+function differsOutside(before: object, after: object, known: string[]): boolean {
+  const b = before as Record<string, unknown>;
+  const a = after as Record<string, unknown>;
+  const keys = new Set([...Object.keys(b), ...Object.keys(a)]);
+  return [...keys].some((k) => !known.includes(k) && canonical(b[k]) !== canonical(a[k]));
 }
 
 /**
@@ -187,7 +191,16 @@ function diffTools(before: MCPContractSnapshot, after: MCPContractSnapshot): Sch
       });
     }
 
-    if (changes.length === countBefore && canonical(beforeTool) !== canonical(afterTool)) {
+    // Independent of the changes above, so a classified change cannot hide an unknown field.
+    if (
+      differsOutside(beforeTool, afterTool, [
+        "description",
+        "inputSchema",
+        "outputSchema",
+        "annotations",
+      ]) ||
+      (changes.length === countBefore && canonical(beforeTool) !== canonical(afterTool))
+    ) {
       changes.push(unclassifiedChange("tool", name));
     }
   }
@@ -287,7 +300,10 @@ function diffResourceModifications(
     });
   }
 
-  if (changes.length === 0 && canonical(beforeRes) !== canonical(afterRes)) {
+  if (
+    differsOutside(beforeRes, afterRes, ["description", "mimeType"]) ||
+    (changes.length === 0 && canonical(beforeRes) !== canonical(afterRes))
+  ) {
     changes.push(unclassifiedChange("resource", uri));
   }
 
@@ -411,7 +427,17 @@ function diffPrompts(before: MCPContractSnapshot, after: MCPContractSnapshot): S
     if (!beforePrompt || !afterPrompt) continue;
     const modifications = diffPromptModifications(name, beforePrompt, afterPrompt);
     changes.push(...modifications);
-    if (modifications.length === 0 && canonical(beforePrompt) !== canonical(afterPrompt)) {
+    // An argument present on both sides has no rule of its own, so any difference in one is unclassified.
+    const afterArgs = new Map(afterPrompt.arguments.map((a) => [a.name, a]));
+    const sharedArgumentDiffers = beforePrompt.arguments.some((arg) => {
+      const other = afterArgs.get(arg.name);
+      return other !== undefined && canonical(arg) !== canonical(other);
+    });
+    if (
+      sharedArgumentDiffers ||
+      differsOutside(beforePrompt, afterPrompt, ["description", "arguments"]) ||
+      (modifications.length === 0 && canonical(beforePrompt) !== canonical(afterPrompt))
+    ) {
       changes.push(unclassifiedChange("prompt", name));
     }
   }
