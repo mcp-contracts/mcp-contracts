@@ -122,7 +122,7 @@ This ensures that two snapshots with identical tool/resource/prompt definitions 
 
 When comparing two snapshots (referred to as `before` and `after`), changes are classified into three severity levels.
 
-The classification is exhaustive by construction: if an entity present in both snapshots differs in any way that no rule below names, the engine emits a `warning` change with the id `<category>.<name>.unclassified`. A differing content hash therefore always produces at least one reported change.
+The classification is exhaustive by construction: if an entity present in both snapshots differs in any way that no rule below names, the engine emits a `warning` change. Inside a tool's input or output schema the warning is per keyword, with the id `tool.<name>.<path>.<keyword>.unclassified`, so a classified change never hides an unclassified one on the same tool. For everything else the id is `<category>.<name>.unclassified`. A differing content hash therefore always produces at least one reported change.
 
 ### 2.1 Severity Levels
 
@@ -155,8 +155,8 @@ The classification is exhaustive by construction: if an entity present in both s
 | Parameter type narrowed (e.g., `string | number` → `string`) | `breaking` | Some old values are now invalid. |
 | Enum values removed | `breaking` | Agents using removed values will fail. |
 | Enum values added | `safe` | Old values still valid. |
-| Parameter description changed | `warning` | Same tool poisoning concern as tool description. |
-| Parameter `default` changed | `warning` | May change behavior for calls that omit the parameter. |
+| Parameter description added, changed or removed | `warning` | Same tool poisoning concern as tool description. |
+| Parameter `default` added, changed or removed | `warning` | May change behavior for calls that omit the parameter. |
 | Parameter `format` added or changed | `breaking` | Previously valid inputs fail validation. |
 | Parameter `format` removed | `safe` | More permissive. |
 | Parameter `pattern` or `const` added or changed | `breaking` | Previously valid inputs fail validation. |
