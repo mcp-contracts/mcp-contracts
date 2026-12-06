@@ -6,6 +6,29 @@ function inputDiff(before: JSONSchema, after: JSONSchema) {
   return diffSchemas("testTool", before, after, "inputSchema");
 }
 
+describe("diffSchemas — untyped parameters", () => {
+  const withProp = (schema: JSONSchema): JSONSchema => ({
+    type: "object",
+    properties: { a: schema },
+  });
+
+  it("treats adding a type to an untyped parameter as a breaking narrowing", () => {
+    const changes = inputDiff(withProp({}), withProp({ type: "string" }));
+    expect(changes.map((c) => [c.severity, c.id])).toEqual([
+      ["breaking", "tool.testTool.inputSchema.properties.a.typeNarrowed"],
+    ]);
+    expect(changes[0]?.message).toContain("from any to string");
+  });
+
+  it("treats removing the type of a parameter as a safe widening", () => {
+    const changes = inputDiff(withProp({ type: "string" }), withProp({}));
+    expect(changes.map((c) => [c.severity, c.id])).toEqual([
+      ["safe", "tool.testTool.inputSchema.properties.a.typeWidened"],
+    ]);
+    expect(changes[0]?.message).toContain("from string to any");
+  });
+});
+
 describe("diffSchemas — input schema changes", () => {
   it("detects required parameter added as breaking", () => {
     const before: JSONSchema = {
