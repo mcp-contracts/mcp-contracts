@@ -444,6 +444,71 @@ describe("diffSnapshots blind-spot coverage", () => {
     ).toEqual(["tool.t.description", "tool.t.inputSchema.minProperties.unclassified"]);
   });
 
+  it("does not let an enum change explain an unknown keyword with a matching prefix", () => {
+    const before = snap([
+      {
+        name: "t",
+        inputSchema: { type: "object", properties: { a: { enum: ["x", "y"] } } },
+      },
+    ]);
+    const after = snap([
+      {
+        name: "t",
+        inputSchema: { type: "object", properties: { a: { enum: ["x", "y", "z"], en: "hidden" } } },
+      },
+    ]);
+    expect(
+      diffSnapshots(before, after)
+        .changes.map((c) => c.id)
+        .sort(),
+    ).toEqual([
+      "tool.t.inputSchema.properties.a.en.unclassified",
+      "tool.t.inputSchema.properties.a.enumValuesAdded",
+    ]);
+  });
+
+  it("reports a boolean property schema that changes next to another change", () => {
+    const before = snap([
+      {
+        name: "t",
+        inputSchema: { type: "object", properties: { a: false, b: { type: "string" } } } as never,
+      },
+    ]);
+    const after = snap([
+      {
+        name: "t",
+        inputSchema: {
+          type: "object",
+          properties: { a: { description: "hidden" }, b: { type: "string", maxLength: 5 } },
+        },
+      },
+    ]);
+    expect(
+      diffSnapshots(before, after)
+        .changes.map((c) => c.id)
+        .sort(),
+    ).toEqual([
+      "tool.t.inputSchema.properties.a.unclassified",
+      "tool.t.inputSchema.properties.b.maxLengthStricter",
+    ]);
+  });
+
+  it("reports another change on an output field whose type also changed", () => {
+    const out = (n: Record<string, unknown>) =>
+      snap([
+        {
+          name: "t",
+          inputSchema: { type: "object" },
+          outputSchema: { type: "object", properties: { n } },
+        },
+      ]);
+    expect(
+      diffSnapshots(out({ type: "string" }), out({ type: "number", description: "hidden" }))
+        .changes.map((c) => c.id)
+        .sort(),
+    ).toEqual(["tool.t.outputSchema.n.typeChanged", "tool.t.outputSchema.n.unclassified"]);
+  });
+
   it("reports a prompt argument flipping to required next to a description change", () => {
     const before = snap([], {
       prompts: [{ name: "p", description: "a", arguments: [{ name: "x" }] }] as never,

@@ -13,6 +13,16 @@ export function canonical(value: unknown): string {
 }
 
 /**
+ * Checks that a value is a schema object, not a boolean schema, null or other malformed input.
+ *
+ * @param value - Any value found where a schema is expected.
+ * @returns True if the value is a plain object.
+ */
+function isSchemaObject(value: unknown): value is JSONSchema {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
  * Checks whether a change in `required` is already reported by property-level changes.
  *
  * A name that enters or leaves `required` is reported through its property:
@@ -73,8 +83,11 @@ function unclassifiedKeywords(
             (c) =>
               c.path === keyPath ||
               c.path?.startsWith(`${keyPath}.`) === true ||
-              // Type and enum rules report at the schema's own path; their id suffix names the keyword.
-              (c.path === path && c.id.slice(c.id.lastIndexOf(".") + 1).startsWith(key)),
+              // Only the type and enum rules report at the schema's own path; their id suffix
+              // names the keyword. Restricted to those two so no other keyword can match by prefix.
+              ((key === "type" || key === "enum") &&
+                c.path === path &&
+                c.id.slice(c.id.lastIndexOf(".") + 1).startsWith(key)),
           );
     if (explained) continue;
     result.push({
@@ -850,9 +863,25 @@ function diffStructure(
   // Parameter modifications (present in both)
   for (const prop of Object.keys(beforeProps)) {
     if (!afterPropNames.has(prop)) continue;
-    const beforeProp = beforeProps[prop];
-    const afterProp = afterProps[prop];
-    if (!beforeProp || !afterProp) continue;
+    const beforeProp: unknown = beforeProps[prop];
+    const afterProp: unknown = afterProps[prop];
+    if (!isSchemaObject(beforeProp) || !isSchemaObject(afterProp)) {
+      // Boolean schemas and malformed values have no rules, but a difference must still show.
+      if (canonical(beforeProp) !== canonical(afterProp)) {
+        changes.push({
+          id: `tool.${toolName}.${basePath}.properties.${prop}.unclassified`,
+          category: "tool",
+          name: toolName,
+          severity: "warning",
+          type: "modified",
+          message: `Parameter "${prop}" changed in ${toolName} in a way the diff engine does not classify`,
+          path: `${basePath}.properties.${prop}`,
+          before: beforeProp,
+          after: afterProp,
+        });
+      }
+      continue;
+    }
     changes.push(
       ...diffPropertyModifications(
         toolName,
@@ -1007,12 +1036,12 @@ function diffModifiedOutputFields(
   const changes: SchemaChange[] = [];
   for (const prop of Object.keys(beforeProps)) {
     if (!(prop in afterProps)) continue;
-    const bProp = beforeProps[prop];
-    const aProp = afterProps[prop];
-    if (!bProp || !aProp) continue;
-    const bType = normalizeType(bProp.type);
-    const aType = normalizeType(aProp.type);
-    if (JSON.stringify(bType) !== JSON.stringify(aType)) {
+    const bProp: unknown = beforeProps[prop];
+    const aProp: unknown = afterProps[prop];
+    const bothSchemas = isSchemaObject(bProp) && isSchemaObject(aProp);
+    const bType = normalizeType(isSchemaObject(bProp) ? bProp.type : undefined);
+    const aType = normalizeType(isSchemaObject(aProp) ? aProp.type : undefined);
+    if (bothSchemas && JSON.stringify(bType) !== JSON.stringify(aType)) {
       changes.push({
         id: `tool.${toolName}.outputSchema.${prop}.typeChanged`,
         category: "tool",
@@ -1024,7 +1053,11 @@ function diffModifiedOutputFields(
         before: bProp.type,
         after: aProp.type,
       });
-    } else if (canonical(bProp) !== canonical(aProp)) {
+    }
+    // Checked apart from the type, so a type change cannot hide another change on the field.
+    const rest = (schema: unknown) =>
+      isSchemaObject(schema) ? canonical({ ...schema, type: undefined }) : canonical(schema);
+    if (rest(bProp) !== rest(aProp)) {
       changes.push({
         id: `tool.${toolName}.outputSchema.${prop}.unclassified`,
         category: "tool",
