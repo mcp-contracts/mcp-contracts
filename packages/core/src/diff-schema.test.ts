@@ -618,3 +618,39 @@ describe("diffOutputSchema", () => {
     expect(changes).toHaveLength(0);
   });
 });
+
+describe("diffSchemas — array items", () => {
+  const withItems = (items: JSONSchema): JSONSchema => ({
+    type: "object",
+    properties: { rows: { type: "array", items } },
+  });
+
+  it("detects a field of an array element becoming required as breaking", () => {
+    const changes = inputDiff(
+      withItems({ type: "object", properties: { x: { type: "string" } } }),
+      withItems({ type: "object", properties: { x: { type: "string" } }, required: ["x"] }),
+    );
+    expect(changes.map((c) => [c.severity, c.id])).toEqual([
+      ["breaking", "tool.testTool.inputSchema.properties.rows.items.properties.x.requiredAdded"],
+    ]);
+  });
+
+  it("detects a stricter constraint on array elements as breaking", () => {
+    const changes = inputDiff(
+      withItems({ type: "string" }),
+      withItems({ type: "string", maxLength: 5 }),
+    );
+    expect(changes.map((c) => c.severity)).toEqual(["breaking"]);
+    expect(changes[0]?.path).toBe("inputSchema.properties.rows.items.maxLength");
+  });
+
+  it("reports the tuple form of items as unclassified instead of crashing", () => {
+    const changes = inputDiff(
+      withItems([{ type: "string" }] as unknown as JSONSchema),
+      withItems([{ type: "number" }] as unknown as JSONSchema),
+    );
+    expect(changes.map((c) => c.id)).toEqual([
+      "tool.testTool.inputSchema.properties.rows.items.unclassified",
+    ]);
+  });
+});
