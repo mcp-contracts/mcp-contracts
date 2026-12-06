@@ -558,6 +558,7 @@ function diffPropertyRestrictions(
  * @param prop - The property name.
  * @param beforeProp - The old property schema.
  * @param afterProp - The new property schema.
+ * @param schemaKind - "inputSchema" or "outputSchema".
  * @returns Array of items-related schema changes.
  */
 function diffPropertyItems(
@@ -566,6 +567,7 @@ function diffPropertyItems(
   prop: string,
   beforeProp: JSONSchema,
   afterProp: JSONSchema,
+  schemaKind: "inputSchema" | "outputSchema",
 ): SchemaChange[] {
   const beforeItems = beforeProp["items"] as JSONSchema | undefined;
   const afterItems = afterProp["items"] as JSONSchema | undefined;
@@ -602,10 +604,43 @@ function diffPropertyItems(
     ];
   }
   if (beforeItems === undefined || afterItems === undefined) return [];
-  return [
-    ...diffPropertyType(toolName, itemsPath, `${prop}[]`, beforeItems, afterItems),
-    ...diffPropertyEnum(toolName, itemsPath, `${prop}[]`, beforeItems, afterItems),
+  // Boolean and tuple forms have no rules; the caller reports them as unclassified.
+  if (!isSchemaObject(beforeItems) || !isSchemaObject(afterItems)) return [];
+  // Elements are schemas like any other, so an array of objects gets the same rules as a parameter.
+  return diffSubschema(toolName, itemsPath, `${prop}[]`, beforeItems, afterItems, schemaKind);
+}
+
+/**
+ * Applies every keyword rule to one schema: a property, or the `items` of an array.
+ *
+ * @param toolName - The tool name.
+ * @param path - The full path of the schema.
+ * @param label - The name shown in messages (the property name, or `name[]` for items).
+ * @param before - The old schema.
+ * @param after - The new schema.
+ * @param schemaKind - "inputSchema" or "outputSchema".
+ * @returns Array of detected schema changes, exhaustive for this schema.
+ */
+function diffSubschema(
+  toolName: string,
+  path: string,
+  label: string,
+  before: JSONSchema,
+  after: JSONSchema,
+  schemaKind: "inputSchema" | "outputSchema",
+): SchemaChange[] {
+  const changes: SchemaChange[] = [
+    ...diffPropertyType(toolName, path, label, before, after),
+    ...diffPropertyEnum(toolName, path, label, before, after),
+    ...diffPropertyMetadata(toolName, path, label, before, after),
+    ...diffPropertyConstraints(toolName, path, label, before, after),
+    ...diffPropertyRestrictions(toolName, path, label, before, after),
+    ...diffPropertyItems(toolName, path, label, before, after, schemaKind),
+    // Nested properties, `required` and `additionalProperties`, whatever the `type` says.
+    ...diffStructure(toolName, before, after, schemaKind, path),
   ];
+  changes.push(...unclassifiedKeywords(toolName, path, before, after, changes));
+  return changes;
 }
 
 /**
@@ -663,19 +698,10 @@ function diffPropertyModifications(
     });
   }
 
-  const own: SchemaChange[] = [
-    ...diffPropertyType(toolName, propPath, prop, beforeProp, afterProp),
-    ...diffPropertyEnum(toolName, propPath, prop, beforeProp, afterProp),
-    ...diffPropertyMetadata(toolName, propPath, prop, beforeProp, afterProp),
-    ...diffPropertyConstraints(toolName, propPath, prop, beforeProp, afterProp),
-    ...diffPropertyRestrictions(toolName, propPath, prop, beforeProp, afterProp),
-    ...diffPropertyItems(toolName, propPath, prop, beforeProp, afterProp),
-    // Nested properties, `required` and `additionalProperties`, whatever the `type` says.
-    ...diffStructure(toolName, beforeProp, afterProp, schemaKind, propPath),
+  return [
+    ...changes,
+    ...diffSubschema(toolName, propPath, prop, beforeProp, afterProp, schemaKind),
   ];
-  own.push(...unclassifiedKeywords(toolName, propPath, beforeProp, afterProp, own));
-
-  return [...changes, ...own];
 }
 
 /**

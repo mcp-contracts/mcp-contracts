@@ -165,6 +165,7 @@ The classification is exhaustive by construction: if an entity present in both s
 | Enum restriction removed entirely | `safe` | More permissive. |
 | Array `items` type changed or narrowed, or `items` added | `breaking` | Existing element values fail validation. |
 | Array `items` type widened, or `items` removed | `safe` | Old elements still valid. |
+| Any other change inside array `items` | as for a parameter | The element schema is compared with every rule in this table, including nested properties and `required`. |
 | `additionalProperties` changed from true/unset to false | `breaking` | Previously accepted extra fields will now be rejected. |
 | `additionalProperties` changed from false to true/unset | `safe` | More permissive. |
 | `minItems`, `maxItems`, `minLength`, `maxLength`, `minimum`, `maximum` made stricter | `breaking` | Previously valid values may now fail. |
