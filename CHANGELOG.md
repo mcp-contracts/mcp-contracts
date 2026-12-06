@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- **README points at github-action v0.8.1.** That Action release is built on core 0.10.1 and fixes its webhook delivery ([GHSA-q9j2-x3wh-6374](https://github.com/mcp-contracts/github-action/security/advisories/GHSA-q9j2-x3wh-6374)).
+
 ## [0.10.1] - 2026-12-06
 
 A security release. It fixes six advisories found in a whole-repository audit. Upgrading is recommended for everyone who gates CI on `mcpdiff check` or runs `mcpdiff test`.
