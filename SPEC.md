@@ -140,7 +140,7 @@ The classification is exhaustive by construction: if an entity present in both s
 | Tool added | `safe` | New capability, no existing behavior affected. |
 | Tool description changed | `warning` | Description changes are the primary vector for tool poisoning attacks. Models use descriptions to decide when and how to call tools. A changed description could embed hidden instructions. |
 | Tool annotations changed | `warning` | Annotations such as `readOnlyHint` and `destructiveHint` steer how clients treat a tool; a flip must be reviewed. |
-| Tool changed in an unclassified way | `warning` | Any difference in the tool contract that no rule above names (for example a JSON Schema keyword the engine does not model). Emitted as `tool.<name>.unclassified` so a changed content hash is never reported as "no changes". |
+| Tool changed in an unclassified way | `warning` | Any difference in the tool contract that no rule names. A JSON Schema keyword the engine does not model is emitted per keyword as `tool.<name>.<path>.<keyword>.unclassified`, next to any classified changes on the same tool; a difference outside the schemas is emitted as `tool.<name>.unclassified`. A changed content hash is never reported as "no changes". |
 
 ### 2.3 Input Schema Changes
 
