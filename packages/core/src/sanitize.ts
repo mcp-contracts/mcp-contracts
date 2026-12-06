@@ -21,6 +21,13 @@ const CONTROL_CHARS = /[\x00-\x08\x0b-\x1f\x7f-\x9f]/g;
 // markers are left alone: they cannot hide content and snake_case names are common.
 const MARKDOWN_SPECIAL = /[\\`[\]<>|!]/g;
 
+// GitHub turns "@name" into a notification and bare URLs into links even in
+// escaped prose. A zero-width space, written as an entity so it shows in the
+// raw markdown, breaks the token without changing how the text reads.
+// No word boundary before "www": GitHub also links it after "_", "*" or "(".
+const AUTOLINK_TRIGGER = /@|:(?=\/\/)|(?<=www)\./gi;
+const ZERO_WIDTH_SPACE = "&#8203;";
+
 /**
  * Removes terminal escape sequences and control characters.
  *
@@ -44,7 +51,9 @@ export function sanitizeText(input: string): string {
  *
  * Control sequences are removed, line breaks collapse to spaces so the text
  * cannot start a new block, and the metacharacters that open HTML, code,
- * links, images or table cells are backslash-escaped. Emphasis markers are
+ * links, images or table cells are backslash-escaped. Mentions and bare
+ * URLs are broken up so GitHub does not notify anyone or link anywhere on a
+ * server's behalf. Emphasis markers are
  * deliberately not escaped: they cannot hide content, and escaping them
  * would mangle every snake_case name.
  *
@@ -52,9 +61,16 @@ export function sanitizeText(input: string): string {
  * @returns Escaped text that renders literally.
  */
 export function escapeMarkdown(input: string): string {
-  return sanitizeText(input)
-    .replace(/[\n\t]+/g, " ")
-    .replace(MARKDOWN_SPECIAL, "\\$&");
+  return (
+    sanitizeText(input)
+      .replace(/[\n\t]+/g, " ")
+      // First, so a server cannot spell "@" or ":" as an entity and skip the rules below.
+      .replace(/&/g, "&amp;")
+      .replace(MARKDOWN_SPECIAL, "\\$&")
+      .replace(AUTOLINK_TRIGGER, (m) =>
+        m === "." ? `${ZERO_WIDTH_SPACE}.` : `${m}${ZERO_WIDTH_SPACE}`,
+      )
+  );
 }
 
 /**

@@ -42,6 +42,34 @@ describe("escapeMarkdown", () => {
   it("removes control sequences first", () => {
     expect(escapeMarkdown("ok\u001b[2J")).toBe("ok");
   });
+
+  it("breaks @mentions so a server cannot notify people", () => {
+    expect(escapeMarkdown("ask @octocat or @org/team")).toBe(
+      "ask @&#8203;octocat or @&#8203;org/team",
+    );
+  });
+
+  it("breaks bare URLs so a server cannot plant links", () => {
+    expect(escapeMarkdown("see https://evil.example/x and www.evil.example")).toBe(
+      "see https:&#8203;//evil.example/x and www&#8203;.evil.example",
+    );
+  });
+
+  it("breaks www links whatever comes before them", () => {
+    expect(escapeMarkdown("_www.evil.example (www.evil.example")).toBe(
+      "_www&#8203;.evil.example (www&#8203;.evil.example",
+    );
+  });
+
+  it("escapes entities so they cannot spell a mention or a link", () => {
+    expect(escapeMarkdown("&#64;octocat https&#58;//evil.example")).toBe(
+      "&amp;#64;octocat https&amp;#58;//evil.example",
+    );
+  });
+
+  it("leaves ordinary colons and dots alone", () => {
+    expect(escapeMarkdown("note: v1.2 of a.txt")).toBe("note: v1.2 of a.txt");
+  });
 });
 
 describe("markdownCode", () => {

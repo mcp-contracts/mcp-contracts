@@ -223,7 +223,7 @@ This is a key differentiator of the tool and directly addresses the OWASP MCP03:
 Every string that originates from a server (tool, resource and prompt names, descriptions, parameter names, server name and version, JSON-RPC error messages) is attacker-controlled and is sanitized before it reaches any human-facing output:
 
 - **Terminal:** OSC, CSI and other escape sequences and all C0/C1 control characters except newline and tab are removed, regardless of colour settings.
-- **Markdown (reports, step summaries, PR comments):** the characters that open HTML, code, links, images or table cells are backslash-escaped; line breaks inside a value collapse to spaces; inline code spans use a delimiter longer than any backtick run in the value; description diffs use a fence longer than any backtick run in the content.
+- **Markdown (reports, step summaries, PR comments):** the characters that open HTML, code, links, images or table cells are backslash-escaped; `&` is written as `&amp;` so an entity cannot spell another character; `@`, `://` and `www.` are split with a zero-width space (`&#8203;`) so GitHub neither notifies a mentioned user nor links a bare URL; line breaks inside a value collapse to spaces; inline code spans use a delimiter longer than any backtick run in the value; description diffs use a fence longer than any backtick run in the content.
 - **JSON output** is unaffected; it is structurally safe and consumers render it themselves.
 
 Names are stored and hashed verbatim. Sanitization applies only at render time.
