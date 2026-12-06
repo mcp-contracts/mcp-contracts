@@ -77,6 +77,8 @@ const results = await runBoundaryTests(connection, contract, {
 });
 ```
 
+> **Boundary tests really call your tools.** Many generated inputs are valid, so a tool that writes, sends or deletes would do so. By default only tools the contract marks `readOnlyHint: true` are called; the rest are reported as skipped. Pass `includeUnsafeTools: true` (CLI: `--include-unsafe-tools`) to call every tool, and only against a disposable server.
+
 Generated test categories: empty strings, special characters, oversized payloads, zero/negative numbers, missing optional fields, missing required fields, min/max boundary values.
 
 ### Behavioral Assertions

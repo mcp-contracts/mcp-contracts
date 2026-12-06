@@ -83,6 +83,10 @@ export function createTestCommand(): Command {
     .option("--allow-extra-tools", "Allow tools not in the contract")
     .option("--ignore-descriptions", "Ignore description differences")
     .option("--skip-tools <names...>", "Skip specific tools")
+    .option(
+      "--include-unsafe-tools",
+      "Boundary-test tools not marked readOnlyHint too (they are really called; disposable servers only)",
+    )
     .option("--timeout <ms>", "Global timeout in ms", "120000")
     .action(
       handleErrors(async (contractArg: string | undefined, options: Record<string, unknown>) => {
@@ -108,7 +112,13 @@ export function createTestCommand(): Command {
                   ignoreDescriptions: options["ignoreDescriptions"] === true,
                   skipTools,
                 },
-          boundary: options["boundary"] === false ? false : { skipTools },
+          boundary:
+            options["boundary"] === false
+              ? false
+              : {
+                  skipTools,
+                  ...(options["includeUnsafeTools"] === true && { includeUnsafeTools: true }),
+                },
           timeoutMs: Number(options["timeout"]),
         };
 
