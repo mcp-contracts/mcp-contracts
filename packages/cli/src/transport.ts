@@ -66,6 +66,13 @@ export function resolveTransport(options: TransportOptions): ResolvedTransport {
     throw new Error("--sse requires --url");
   }
 
+  if (!hasCommand && options.args?.length) {
+    throw new Error("--args requires --command");
+  }
+  if (!hasCommand && options.env?.length) {
+    throw new Error("--env requires --command");
+  }
+
   const headers = options.header ? parseHeaders(options.header) : undefined;
 
   if (hasConfig) {
@@ -144,11 +151,11 @@ export function hasTransportFlags(options: TransportOptions): boolean {
 export function addTransportOptions(cmd: Command): Command {
   return cmd
     .option("--command <cmd>", 'Server command to run via stdio transport (e.g. "node server.js")')
-    .option("--args <args...>", "Arguments for the server command")
+    .option("--args <args...>", "Arguments for the server command (requires --command)")
     .option("--url <url>", "Server URL for streamable-http or SSE transport")
     .option("--sse", "Use SSE transport instead of streamable-http (requires --url)")
     .option("--header <header...>", 'Custom headers as "Key: Value" (repeatable)')
     .option("--config <path>", "Path to mcp.json config file")
     .option("--server <name>", "Server name from config file")
-    .option("--env <pairs...>", "Environment variables as KEY=VALUE pairs");
+    .option("--env <pairs...>", "Environment variables as KEY=VALUE pairs (requires --command)");
 }
