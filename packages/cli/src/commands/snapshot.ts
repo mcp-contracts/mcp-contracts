@@ -27,6 +27,18 @@ export function snapshotFileName(serverName: string): string {
  */
 async function snapshotAll(configPath: string, outDir: string, quiet: boolean): Promise<void> {
   const servers = listConfigServers(configPath);
+  const namesByFile = new Map<string, string>();
+  for (const { name } of servers) {
+    const filename = snapshotFileName(name);
+    const previous = namesByFile.get(filename);
+    if (previous !== undefined) {
+      throw new Error(
+        `Snapshot filename collision: ${JSON.stringify(previous)} and ${JSON.stringify(name)} both map to ${JSON.stringify(filename)}`,
+      );
+    }
+    namesByFile.set(filename, name);
+  }
+
   const { entries, failures } = await captureAllServers(servers, quiet);
 
   mkdirSync(outDir, { recursive: true });

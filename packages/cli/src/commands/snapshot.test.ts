@@ -1,4 +1,5 @@
-import { readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { Command } from "commander";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
@@ -232,6 +233,45 @@ describe("snapshot command", () => {
     } finally {
       unlinkSync(configPath);
       rmSync(outDir, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects duplicate snapshot filenames before connecting to any server", async () => {
+    const { connectToServer } = await import("./mcp-client.js");
+    vi.mocked(connectToServer).mockClear();
+    const dir = mkdtempSync(resolve(tmpdir(), "mcp-contracts-snapshot-"));
+    const configPath = resolve(dir, "mcp.json");
+    const outDir = resolve(dir, "contracts");
+    try {
+      writeFileSync(
+        configPath,
+        JSON.stringify({
+          mcpServers: {
+            "alpha one": { command: "node" },
+            "alpha-one": { command: "node" },
+          },
+        }),
+      );
+      const program = createProgram();
+      await expect(
+        program.parseAsync([
+          "node",
+          "mcpdiff",
+          "snapshot",
+          "--config",
+          configPath,
+          "--all",
+          "--out-dir",
+          outDir,
+        ]),
+      ).rejects.toThrow("process.exit(2)");
+      expect(stderrData).toContain("alpha-one.mcpc.json");
+      expect(stderrData).toContain('"alpha one"');
+      expect(stderrData).toContain('"alpha-one"');
+      expect(connectToServer).not.toHaveBeenCalled();
+      expect(existsSync(outDir)).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 
