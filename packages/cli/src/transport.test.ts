@@ -1,4 +1,5 @@
-import { unlinkSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { Command } from "commander";
 import { describe, expect, it } from "vitest";
@@ -47,6 +48,26 @@ describe("resolveTransport", () => {
     const result = resolveTransport({ url: "http://localhost:3000/sse", sse: true });
     expect(result.transport).toBe("sse");
     expect(result.url).toBe("http://localhost:3000/sse");
+  });
+
+  it.each([
+    ["args", "url"],
+    ["env", "url"],
+    ["args", "config"],
+    ["env", "config"],
+  ] as const)("rejects --%s with --%s", (flag, mode) => {
+    const dir = mkdtempSync(resolve(tmpdir(), "mcp-contracts-transport-"));
+    const config = resolve(dir, "mcp.json");
+    try {
+      writeFileSync(config, JSON.stringify({ mcpServers: { example: { command: "node" } } }));
+      const transport = mode === "url" ? { url: "http://localhost:3000/mcp" } : { config };
+      const options = flag === "args" ? { args: ["server.js"] } : { env: ["DEBUG=true"] };
+      expect(() => resolveTransport({ ...transport, ...options })).toThrow(
+        `--${flag} requires --command`,
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("errors when --sse is used without --url", () => {
